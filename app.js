@@ -7,6 +7,9 @@ const CLAVE_RESPALDO = 'finanzas.ultimoRespaldo';
 let datos = cargar();
 let mes = L.fechaLocal().slice(0, 7);
 let editando = null;
+let abierto = null; // id del préstamo que se está viendo
+
+const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 function el(tag, clase, texto) {
   const e = document.createElement(tag);
@@ -31,7 +34,7 @@ function pintar() {
   $('mesNombre').textContent = nombreMes(mes);
   $('totalMes').textContent = L.formatCOP(suma);
 
-  const ahorro = L.ahorroActual(datos.saldo, datos.gastos);
+  const ahorro = L.ahorroActual(datos.saldo, datos.gastos, datos.prestamos);
   $('ahorro').textContent = ahorro === null ? 'Anotar mis ahorros' : `Ahorros: ${L.formatCOP(ahorro)}`;
 
   $('categorias').replaceChildren(...L.porCategoria(gastos).map(([nombre, valor]) => {
@@ -57,6 +60,8 @@ function pintar() {
     return li;
   }));
   $('vacio').hidden = gastos.length > 0;
+
+  pintarPrestamos();
 
   const ultimo = localStorage.getItem(CLAVE_RESPALDO);
   $('ultimoRespaldo').textContent = ultimo
@@ -109,7 +114,7 @@ $('chips').append(...L.CATEGORIAS.map(c => {
   return label;
 }));
 
-for (const input of [$('monto'), $('saldoMonto')]) {
+for (const input of [$('monto'), $('saldoMonto'), $('prestamoMonto'), $('abonoMonto')]) {
   input.addEventListener('input', () => {
     const n = L.parseMonto(input.value);
     input.value = n ? L.formatCOP(n).slice(1) : '';
@@ -123,7 +128,7 @@ $('formGasto').addEventListener('submit', e => {
   if (!monto) return void ($('errorGasto').textContent = 'Escribe el monto.');
   if (!categoria) return void ($('errorGasto').textContent = 'Elige una categoría.');
   const gasto = {
-    id: editando?.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    id: editando?.id || nuevoId(),
     creado: editando?.creado || Date.now(),
     monto,
     categoria,
@@ -144,7 +149,7 @@ $('borrar').onclick = () => {
 };
 
 $('ahorro').onclick = () => {
-  const actual = L.ahorroActual(datos.saldo, datos.gastos);
+  const actual = L.ahorroActual(datos.saldo, datos.gastos, datos.prestamos);
   $('saldoMonto').value = actual > 0 ? L.formatCOP(actual).slice(1) : '';
   $('dlgSaldo').showModal();
 };
@@ -184,6 +189,97 @@ $('importar').onchange = async e => {
   }
   const anterior = datos;
   if (aplicar(nuevos)) avisar(`Respaldo cargado: ${nuevos.gastos.length} gastos`, () => aplicar(anterior));
+};
+
+function pintarPrestamos() {
+  const porCobrar = L.totalPorCobrar(datos.prestamos);
+  $('porCobrar').textContent = datos.prestamos.length
+    ? `Te deben ${L.formatCOP(porCobrar)}`
+    : 'Anota aquí la plata que prestaste y lo que te van consignando.';
+  const orden = [...datos.prestamos].sort((a, b) => L.pendiente(b) - L.pendiente(a));
+  $('listaPrestamos').replaceChildren(...orden.map(p => {
+    const li = el('li');
+    const b = el('button', 'gasto');
+    b.type = 'button';
+    const izq = el('span', 'detalle');
+    izq.append(el('strong', '', p.persona),
+      el('small', '', `Abonado ${L.formatCOP(L.total(p.abonos))} de ${L.formatCOP(p.monto)}`));
+    b.append(izq, el('b', '', L.pendiente(p) > 0 ? L.formatCOP(L.pendiente(p)) : 'Pagado'));
+    b.onclick = () => abrirAbonos(p.id);
+    li.append(b);
+    return li;
+  }));
+}
+
+const buscarPrestamo = () => datos.prestamos.find(p => p.id === abierto);
+const cambiarAbonos = (id, cambio) => aplicar({ ...datos,
+  prestamos: datos.prestamos.map(p => p.id === id ? { ...p, abonos: cambio(p.abonos) } : p) });
+
+function pintarAbonos() {
+  const p = buscarPrestamo();
+  if (!p) return $('dlgAbonos').close();
+  const falta = L.pendiente(p);
+  $('abonoTitulo').textContent = p.persona;
+  $('abonoResumen').textContent =
+    `Prestado ${L.formatCOP(p.monto)} el ${nombreDia(p.fecha)}. ${falta > 0 ? `Falta ${L.formatCOP(falta)}.` : 'Ya te pagó todo.'}`;
+  $('bloqueAbono').hidden = $('guardarAbono').hidden = falta <= 0;
+  $('listaAbonos').replaceChildren(...p.abonos.map(a => {
+    const li = el('li', 'abono');
+    const quitar = el('button', 'borrar', 'Quitar');
+    quitar.type = 'button';
+    quitar.onclick = () => {
+      if (!confirm('¿Quitar este abono?')) return;
+      if (cambiarAbonos(p.id, l => l.filter(x => x.id !== a.id))) pintarAbonos();
+    };
+    li.append(el('span', '', `${nombreDia(a.fecha)} · ${L.formatCOP(a.monto)}`), quitar);
+    return li;
+  }));
+}
+
+function abrirAbonos(id) {
+  abierto = id;
+  $('formAbono').reset();
+  $('abonoFecha').value = L.fechaLocal();
+  $('errorAbono').textContent = '';
+  pintarAbonos();
+  $('dlgAbonos').showModal();
+}
+
+$('nuevoPrestamo').onclick = () => {
+  $('formPrestamo').reset();
+  $('prestamoFecha').value = L.fechaLocal();
+  $('errorPrestamo').textContent = '';
+  $('dlgPrestamo').showModal();
+};
+
+$('formPrestamo').addEventListener('submit', e => {
+  e.preventDefault();
+  const persona = $('persona').value.trim();
+  const monto = L.parseMonto($('prestamoMonto').value);
+  if (!persona || !monto) return void ($('errorPrestamo').textContent = 'Escribe el nombre y el monto.');
+  const prestamo = { id: nuevoId(), creado: Date.now(), persona, monto,
+    fecha: $('prestamoFecha').value, deAhorros: $('prestamoDeAhorros').checked, abonos: [] };
+  if (aplicar({ ...datos, prestamos: [...datos.prestamos, prestamo] })) $('dlgPrestamo').close();
+});
+
+$('formAbono').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = buscarPrestamo();
+  const monto = L.parseMonto($('abonoMonto').value);
+  const fecha = $('abonoFecha').value;
+  if (!monto || !fecha) return void ($('errorAbono').textContent = 'Escribe el monto y la fecha.');
+  if (monto > L.pendiente(p)) return void ($('errorAbono').textContent = `Solo falta ${L.formatCOP(L.pendiente(p))}.`);
+  if (cambiarAbonos(p.id, l => [...l, { id: nuevoId(), creado: Date.now(), monto, fecha }])) {
+    $('dlgAbonos').close();
+    avisar(`Abono de ${L.formatCOP(monto)} guardado`);
+  }
+});
+
+$('borrarPrestamo').onclick = () => {
+  const borrado = buscarPrestamo();
+  if (!aplicar({ ...datos, prestamos: datos.prestamos.filter(p => p.id !== borrado.id) })) return;
+  $('dlgAbonos').close();
+  avisar('Préstamo borrado', () => aplicar({ ...datos, prestamos: [...datos.prestamos, borrado] }));
 };
 
 // Llave pública para las notificaciones; la privada vive en los secretos de GitHub.

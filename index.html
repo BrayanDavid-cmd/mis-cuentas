@@ -28,6 +28,12 @@
       <ul id="lista"></ul>
       <p class="vacio" id="vacio">No hay gastos en este mes. Toca <strong>Anotar gasto</strong>.</p>
     </section>
+    <section class="prestamos" aria-labelledby="tituloPrestamos">
+      <h2 id="tituloPrestamos">Préstamos</h2>
+      <p id="porCobrar"></p>
+      <ul id="listaPrestamos"></ul>
+      <button type="button" id="nuevoPrestamo">Anotar préstamo</button>
+    </section>
     <footer>
       <button type="button" id="recordatorios">Recordatorios</button>
       <button type="button" id="exportar">Guardar respaldo</button>
@@ -74,6 +80,50 @@
       <div class="acciones">
         <button type="button" data-cerrar>Cancelar</button>
         <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgPrestamo">
+    <form id="formPrestamo">
+      <h2>Nuevo préstamo</h2>
+      <label>¿A quién le prestaste?
+        <input id="persona" maxlength="60" autocomplete="off" required>
+      </label>
+      <label>¿Cuánto te debe hoy?
+        <input id="prestamoMonto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0" required>
+      </label>
+      <label>Fecha
+        <input id="prestamoFecha" type="date" required>
+      </label>
+      <label class="check"><input type="checkbox" id="prestamoDeAhorros"> Lo estoy prestando ahora, de mis ahorros</label>
+      <p>Déjalo sin marcar si ya lo habías prestado antes de contar tu saldo.</p>
+      <p class="error" id="errorPrestamo" role="alert"></p>
+      <div class="acciones">
+        <button type="button" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgAbonos">
+    <form id="formAbono">
+      <h2 id="abonoTitulo"></h2>
+      <p id="abonoResumen"></p>
+      <div id="bloqueAbono">
+        <label>Te consignaron
+          <input id="abonoMonto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label>Fecha
+          <input id="abonoFecha" type="date">
+        </label>
+      </div>
+      <p class="error" id="errorAbono" role="alert"></p>
+      <ul id="listaAbonos"></ul>
+      <div class="acciones">
+        <button type="button" class="borrar" id="borrarPrestamo">Borrar préstamo</button>
+        <button type="button" data-cerrar>Cerrar</button>
+        <button type="submit" class="principal" id="guardarAbono">Guardar abono</button>
       </div>
     </form>
   </dialog>

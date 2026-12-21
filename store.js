@@ -3,7 +3,7 @@
 import { leerRespaldo } from './logic.js';
 
 const CLAVE = 'finanzas.v1';
-const vacio = () => ({ version: 1, gastos: [], saldo: null });
+const vacio = () => ({ version: 1, gastos: [], saldo: null, prestamos: [] });
 
 export function cargar() {
   const texto = localStorage.getItem(CLAVE);

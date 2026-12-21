@@ -37,11 +37,22 @@ export function porCategoria(gastos) {
   return [...sumas].sort((a, b) => b[1] - a[1]);
 }
 
-// Resta solo los gastos marcados "de ahorros" anotados después de contar el saldo.
-export function ahorroActual(saldo, gastos) {
+export function pendiente(prestamo) {
+  return prestamo.monto - total(prestamo.abonos);
+}
+
+export function totalPorCobrar(prestamos) {
+  return prestamos.reduce((s, p) => s + pendiente(p), 0);
+}
+
+// Solo cuenta lo anotado después de contar el saldo: gastos y préstamos
+// "de ahorros" restan, y los abonos que te consignan suman.
+export function ahorroActual(saldo, gastos, prestamos = []) {
   if (!saldo) return null;
-  return saldo.monto - total(gastos.filter(g =>
-    g.deAhorros && g.creado > saldo.creado && g.fecha >= saldo.fecha));
+  const nuevo = m => m.creado > saldo.creado && m.fecha >= saldo.fecha;
+  const sale = m => m.deAhorros && nuevo(m);
+  return saldo.monto - total(gastos.filter(sale)) - total(prestamos.filter(sale)) +
+    total(prestamos.flatMap(p => p.abonos).filter(nuevo));
 }
 
 export function leerRespaldo(texto) {
@@ -55,5 +66,12 @@ export function leerRespaldo(texto) {
   }
   const s = datos.saldo;
   if (s && !(montoOk(s.monto) && fechaOk(s.fecha))) throw new Error('El saldo del respaldo no es válido.');
-  return { version: 1, gastos: datos.gastos, saldo: s || null };
+  const prestamos = datos.prestamos ?? [];
+  const movimientoOk = m => m && typeof m.id === 'string' && montoOk(m.monto) && m.monto > 0 && fechaOk(m.fecha);
+  const prestamoOk = p => movimientoOk(p) && typeof p.persona === 'string' &&
+    Array.isArray(p.abonos) && p.abonos.every(movimientoOk);
+  if (!Array.isArray(prestamos) || !prestamos.every(prestamoOk)) {
+    throw new Error('Los préstamos del respaldo no son válidos.');
+  }
+  return { version: 1, gastos: datos.gastos, saldo: s || null, prestamos };
 }

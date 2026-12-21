@@ -77,6 +77,14 @@ form > label.check { display: flex; align-items: center; gap: 10px; min-height: 
 .check input { width: 22px; height: 22px; }
 form input, textarea { font-size: 16px; }
 textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); color: var(--texto); font-family: monospace; word-break: break-all; }
+.prestamos { margin-top: 28px; }
+.prestamos h2 { margin-bottom: 4px; }
+.prestamos p { margin: 0; color: var(--suave); }
+.prestamos ul { margin: 12px 0; }
+#listaAbonos { margin: 0 0 8px; }
+.abono { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.abono .borrar { margin: 0; }
+#bloqueAbono label { display: block; margin-bottom: 12px; font-size: .9rem; color: var(--suave); }
 .error { color: var(--error) !important; margin: 0; min-height: 1.4em; }
 .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .borrar { color: var(--error); margin-right: auto; }
