@@ -18,7 +18,7 @@
         <button type="button" id="ahorro">
           <span>Disponible</span>
           <strong id="disponible"></strong>
-          <small>Tocar para ajustar</small>
+          <small>Tocar para cuadrar</small>
         </button>
         <div id="reparto" hidden>
           <div class="partes" aria-hidden="true"><i id="parteDisponible"></i><i id="partePrestado"></i></div>
@@ -31,21 +31,55 @@
         <h1 id="mesNombre"></h1>
         <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
       </div>
-      <p class="gastado">Gastaste <strong id="totalMes">$0</strong></p>
+      <p class="gastado">Entró <strong id="entroMes">$0</strong> y gastaste <strong id="totalMes">$0</strong></p>
+
+      <div id="porPagar" hidden><h3>Por pagar este mes</h3><ul class="tarjeta" id="listaFijos"></ul></div>
 
       <div id="categorias" class="tarjeta"></div>
       <div id="lista"></div>
-      <p class="vacio" id="vacio">No hay gastos en este mes. Toca <strong>Anotar gasto</strong>.</p>
+      <p class="vacio" id="vacio">Todavía no hay movimientos en este mes.</p>
     </section>
 
-    <section class="vista" id="vistaPrestamos" aria-labelledby="tituloPrestamos" hidden>
+    <section class="vista" id="vistaDeudas" aria-labelledby="tituloPrestamos" hidden>
+      <h2 class="titulo">Con tu pareja</h2>
+      <div class="tarjeta bloque">
+        <p id="saldoPareja"></p>
+        <button type="button" id="pagoPareja">Registrar un pago</button>
+        <ul id="listaPagos"></ul>
+      </div>
       <h2 class="titulo" id="tituloPrestamos">Préstamos</h2>
       <p class="resumen" id="porCobrar"></p>
       <ul id="listaPrestamos"></ul>
     </section>
 
+    <section class="vista" id="vistaResumen" aria-labelledby="tituloResumen" hidden>
+      <h2 class="titulo" id="tituloResumen">Resumen</h2>
+      <h3>Últimos 6 meses</h3>
+      <div class="tarjeta bloque">
+        <p class="leyenda"><span class="ing"></span>Entró <span class="gas"></span>Gastaste</p>
+        <div id="grafica"></div>
+        <p id="detalleGrafica" role="status"></p>
+        <details><summary>Ver en tabla</summary><table id="tabla"></table></details>
+      </div>
+      <h3>Este mes frente al anterior</h3>
+      <div class="tarjeta bloque" id="comparacion"></div>
+      <h3>Metas 2027</h3>
+      <div class="tarjeta bloque" id="metas"></div>
+      <button type="button" id="editarMetas">Actualizar clientes y reseñas</button>
+      <div id="bloqueCuadres" hidden><h3>Cuadres</h3><ul class="tarjeta" id="listaCuadres"></ul></div>
+    </section>
+
     <section class="vista" id="vistaAjustes" aria-labelledby="tituloAjustes" hidden>
       <h2 class="titulo" id="tituloAjustes">Ajustes</h2>
+      <h3>Gastos fijos</h3>
+      <ul class="tarjeta" id="listaFijosAjustes"></ul>
+      <button type="button" id="nuevoFijo">Agregar gasto fijo</button>
+      <h3>Presupuesto y pareja</h3>
+      <div class="tarjeta opciones">
+        <button type="button" id="presupuesto">Presupuesto por categoría<small>Límite mensual con alerta</small></button>
+        <button type="button" id="configPareja">Gastos compartidos<small id="configParejaPie"></small></button>
+      </div>
+      <h3>La app</h3>
       <div class="tarjeta opciones">
         <button type="button" id="recordatorios">Recordatorios<small>Notificaciones en este celular</small></button>
         <button type="button" id="exportar">Guardar respaldo<small>Descarga una copia de tus datos</small></button>
@@ -56,11 +90,15 @@
   </main>
 
   <div class="base">
-    <button type="button" class="principal accion" id="nuevo">Anotar gasto</button>
+    <div class="dos" id="accionesGastos">
+      <button type="button" class="accion secundaria" id="nuevoIngreso">Anotar ingreso</button>
+      <button type="button" class="principal accion" id="nuevo">Anotar gasto</button>
+    </div>
     <button type="button" class="principal accion" id="nuevoPrestamo" hidden>Anotar préstamo</button>
     <nav aria-label="Secciones">
       <button type="button" data-vista="Gastos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8"/></svg>Gastos</button>
-      <button type="button" data-vista="Prestamos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Préstamos</button>
+      <button type="button" data-vista="Deudas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Deudas</button>
+      <button type="button" data-vista="Resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Resumen</button>
       <button type="button" data-vista="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Ajustes</button>
     </nav>
   </div>
@@ -81,7 +119,10 @@
       <label>Fecha
         <input id="fecha" type="date" required>
       </label>
-      <label class="check"><input type="checkbox" id="deAhorros"> Salió de mis ahorros</label>
+      <label class="check"><input type="checkbox" id="compartido"> Compartido con mi pareja</label>
+      <label id="bloquePago" hidden>¿Quién lo pagó? (escribe arriba el valor completo)
+        <select id="pagadoPor"><option value="yo">Yo</option><option value="pareja">Mi pareja</option></select>
+      </label>
       <p class="error" id="errorGasto" role="alert"></p>
       <div class="acciones">
         <button type="button" class="borrar" id="borrar">Borrar</button>
@@ -91,19 +132,7 @@
     </form>
   </dialog>
 
-  <dialog id="dlgSaldo">
-    <form id="formSaldo">
-      <h2>¿Cuánto tienes ahorrado hoy?</h2>
-      <p>Cuenta lo real: banco, Nequi y efectivo. Los gastos que marques como "de mis ahorros" se restan de aquí.</p>
-      <label>Total
-        <input id="saldoMonto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0" required>
-      </label>
-      <div class="acciones">
-        <button type="button" data-cerrar>Cancelar</button>
-        <button type="submit" class="principal">Guardar</button>
-      </div>
-    </form>
-  </dialog>
+  <dialog id="dlgForm"></dialog>
 
   <dialog id="dlgPrestamo">
     <form id="formPrestamo">
@@ -117,7 +146,7 @@
       <label>Fecha
         <input id="prestamoFecha" type="date" required>
       </label>
-      <label class="check"><input type="checkbox" id="prestamoDeAhorros"> Lo estoy prestando ahora, de mis ahorros</label>
+      <label class="check"><input type="checkbox" id="prestamoDeAhorros"> Lo estoy prestando ahora (sale de mi plata)</label>
       <p>Déjalo sin marcar si ya lo habías prestado antes de contar tu saldo.</p>
       <p class="error" id="errorPrestamo" role="alert"></p>
       <div class="acciones">

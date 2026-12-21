@@ -1,6 +1,6 @@
 // Primero la red (para recibir actualizaciones); sin internet, la copia guardada.
-const CACHE = 'cuentas-v4';
-const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js',
+const CACHE = 'cuentas-v5';
+const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js', 'ui.js', 'deudas.js', 'resumen.js', 'ajustes.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

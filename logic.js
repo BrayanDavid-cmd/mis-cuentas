@@ -45,33 +45,96 @@ export function totalPorCobrar(prestamos) {
   return prestamos.reduce((s, p) => s + pendiente(p), 0);
 }
 
-// Solo cuenta lo anotado después de contar el saldo: gastos y préstamos
-// "de ahorros" restan, y los abonos que te consignan suman.
-export function ahorroActual(saldo, gastos, prestamos = []) {
+export const FUENTES = ['Sueldo', 'Software', 'ConfíaTec', 'Ventas', 'Otros'];
+
+export const miParte = g => g.compartido ? Math.round(g.monto * g.parte / 100) : g.monto;
+
+// Los gastos vistos desde mi bolsillo: en los compartidos cuenta solo mi parte.
+export const mios = gastos => gastos.map(g => ({ ...g, monto: miParte(g) }));
+
+// Plata que debería tener hoy: lo contado la última vez más todo lo que entró y salió después.
+export function disponible({ saldo, gastos, ingresos = [], prestamos = [], pagosPareja = [] }) {
   if (!saldo) return null;
   const nuevo = m => m.creado > saldo.creado && m.fecha >= saldo.fecha;
-  const sale = m => m.deAhorros && nuevo(m);
-  return saldo.monto - total(gastos.filter(sale)) - total(prestamos.filter(sale)) +
-    total(prestamos.flatMap(p => p.abonos).filter(nuevo));
+  const suma = lista => total(lista.filter(nuevo));
+  return saldo.monto
+    + suma(ingresos)
+    - suma(gastos.filter(g => g.pagadoPor !== 'pareja'))
+    - suma(prestamos.filter(p => p.deAhorros))
+    + suma(prestamos.flatMap(p => p.abonos))
+    + suma(pagosPareja);
+}
+
+// Positivo: la pareja me debe. Negativo: yo le debo. Un pago positivo es plata que me dio.
+export function saldoPareja({ gastos, pagosPareja = [] }) {
+  const deuda = gastos.filter(g => g.compartido).reduce((s, g) =>
+    s + (g.pagadoPor === 'pareja' ? -miParte(g) : g.monto - miParte(g)), 0);
+  return deuda - total(pagosPareja);
+}
+
+export function fijosPendientes(fijos, gastos, mes) {
+  return fijos.filter(f => !f.omitidos?.includes(mes) &&
+    !gastos.some(g => g.fijoId === f.id && g.mesFijo === mes));
+}
+
+export function estado(gastado, limite) {
+  if (!limite) return '';
+  if (gastado > limite) return 'pasado';
+  return gastado >= limite * 0.8 ? 'cerca' : 'bien';
+}
+
+export function serie({ gastos, ingresos }, mesFinal, cuantos) {
+  return Array.from({ length: cuantos }, (_, i) => {
+    const mes = moverMes(mesFinal, i - cuantos + 1);
+    return { mes, ingresos: total(delMes(ingresos, mes)), gastos: total(delMes(mios(gastos), mes)) };
+  });
+}
+
+export function extrasYSueldo(ingresos, mes) {
+  const lista = ingresos.filter(i => i.fecha.startsWith(mes));
+  const sueldo = total(lista.filter(i => i.fuente === 'Sueldo'));
+  return { sueldo, extras: total(lista) - sueldo };
+}
+
+// Meses seguidos en que los ingresos extra igualan el sueldo. El mes en curso suma si ya cumple.
+export function mesesSeguidos(ingresos, mesActual) {
+  const cumple = m => {
+    const { sueldo, extras } = extrasYSueldo(ingresos, m);
+    return sueldo > 0 && extras >= sueldo;
+  };
+  let n = cumple(mesActual) ? 1 : 0;
+  for (let m = moverMes(mesActual, -1); cumple(m); m = moverMes(m, -1)) n++;
+  return n;
+}
+
+export function vacio() {
+  return { version: 1, gastos: [], ingresos: [], saldo: null, prestamos: [], pagosPareja: [],
+    fijos: [], presupuestos: {}, cuadres: [], metas: { clientes: 1, resenas: 0 },
+    pareja: { nombre: 'Mi pareja', parte: 50 } };
 }
 
 export function leerRespaldo(texto) {
   const datos = JSON.parse(texto);
+  const mal = () => { throw new Error('El archivo no es un respaldo válido.'); };
+  if (!datos || !Array.isArray(datos.gastos)) mal();
+  const todo = { ...vacio(), ...datos };
   const fechaOk = f => /^\d{4}-\d{2}-\d{2}$/.test(f);
-  const montoOk = n => Number.isFinite(n) && n >= 0;
-  const gastoOk = g => g && typeof g.id === 'string' && montoOk(g.monto) && g.monto > 0 &&
-    CATEGORIAS.includes(g.categoria) && fechaOk(g.fecha);
-  if (!datos || !Array.isArray(datos.gastos) || !datos.gastos.every(gastoOk)) {
-    throw new Error('El archivo no es un respaldo válido.');
+  const numOk = n => Number.isFinite(n) && n >= 0;
+  const conId = m => m && typeof m.id === 'string';
+  const movimiento = m => conId(m) && numOk(m.monto) && m.monto > 0 && fechaOk(m.fecha);
+  const listas = {
+    gastos: g => movimiento(g) && CATEGORIAS.includes(g.categoria),
+    ingresos: i => movimiento(i) && FUENTES.includes(i.fuente),
+    prestamos: p => movimiento(p) && typeof p.persona === 'string' && Array.isArray(p.abonos) && p.abonos.every(movimiento),
+    pagosPareja: p => conId(p) && Number.isFinite(p.monto) && fechaOk(p.fecha),
+    fijos: f => conId(f) && numOk(f.monto) && typeof f.nombre === 'string' && CATEGORIAS.includes(f.categoria),
+    cuadres: c => c && fechaOk(c.fecha) && Number.isFinite(c.contado) && Number.isFinite(c.esperado),
+  };
+  for (const [nombre, ok] of Object.entries(listas)) {
+    if (!Array.isArray(todo[nombre]) || !todo[nombre].every(ok)) mal();
   }
-  const s = datos.saldo;
-  if (s && !(montoOk(s.monto) && fechaOk(s.fecha))) throw new Error('El saldo del respaldo no es válido.');
-  const prestamos = datos.prestamos ?? [];
-  const movimientoOk = m => m && typeof m.id === 'string' && montoOk(m.monto) && m.monto > 0 && fechaOk(m.fecha);
-  const prestamoOk = p => movimientoOk(p) && typeof p.persona === 'string' &&
-    Array.isArray(p.abonos) && p.abonos.every(movimientoOk);
-  if (!Array.isArray(prestamos) || !prestamos.every(prestamoOk)) {
-    throw new Error('Los préstamos del respaldo no son válidos.');
-  }
-  return { version: 1, gastos: datos.gastos, saldo: s || null, prestamos };
+  const s = todo.saldo;
+  if (s && !(numOk(s.monto) && fechaOk(s.fecha))) mal();
+  if (!Object.values(todo.presupuestos).every(numOk)) mal();
+  return { ...todo, version: 1 };
 }

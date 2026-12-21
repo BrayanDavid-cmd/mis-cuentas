@@ -1,9 +1,8 @@
 // Único archivo que sabe dónde se guardan los datos.
 // Para pasar a la nube más adelante, se cambia solo este.
-import { leerRespaldo } from './logic.js';
+import { leerRespaldo, vacio } from './logic.js';
 
 const CLAVE = 'finanzas.v1';
-const vacio = () => ({ version: 1, gastos: [], saldo: null, prestamos: [] });
 
 export function cargar() {
   const texto = localStorage.getItem(CLAVE);
