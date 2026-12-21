@@ -186,6 +186,48 @@ $('importar').onchange = async e => {
   if (aplicar(nuevos)) avisar(`Respaldo cargado: ${nuevos.gastos.length} gastos`, () => aplicar(anterior));
 };
 
+// Llave pública para las notificaciones; la privada vive en los secretos de GitHub.
+const LLAVE_PUSH = 'BM-U05oJOa13TOfwJVf_RLf-HdhsvtD9tmIV2WLeP14tI4ofiH-Gj0X3Tfs2sj4tLCZLtYlhcUEpAkS7f6ohMJs';
+
+$('recordatorios').onclick = () => {
+  $('estadoAvisos').textContent = '';
+  $('dlgAvisos').showModal();
+};
+
+$('activar').onclick = async () => {
+  const estado = t => { $('estadoAvisos').textContent = t; };
+  if (!('PushManager' in window)) {
+    return estado('En iPhone primero agrega la app a la pantalla de inicio (iOS 16.4 o superior) y ábrela desde el ícono.');
+  }
+  if (await Notification.requestPermission() !== 'granted') {
+    return estado('No diste permiso. Puedes activarlo en Ajustes > Notificaciones.');
+  }
+  estado('Activando…');
+  try {
+    const registro = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, no) => setTimeout(no, 10000)),
+    ]);
+    const suscripcion = await registro.pushManager.subscribe(
+      { userVisibleOnly: true, applicationServerKey: LLAVE_PUSH });
+    $('codigo').value = JSON.stringify(suscripcion);
+    $('bloqueCodigo').hidden = $('copiar').hidden = false;
+    estado('Permiso listo. Copia el código y pégalo en GitHub como el secreto SUSCRIPCION.');
+  } catch {
+    estado('No se pudo activar. Cierra la app, ábrela con internet e intenta otra vez.');
+  }
+};
+
+$('copiar').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('codigo').value);
+    $('estadoAvisos').textContent = 'Código copiado.';
+  } catch {
+    $('codigo').select();
+    $('estadoAvisos').textContent = 'Selecciona el texto y cópialo.';
+  }
+};
+
 // Si hay otra pestaña abierta, no pisar sus cambios.
 window.addEventListener('storage', () => { datos = cargar(); pintar(); });
 

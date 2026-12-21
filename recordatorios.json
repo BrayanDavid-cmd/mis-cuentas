@@ -1,0 +1,8 @@
+{
+  "pagos": [
+    { "nombre": "Arriendo", "dia": null },
+    { "nombre": "Plan de datos", "dia": null },
+    { "nombre": "Gimnasio", "dia": null },
+    { "nombre": "Plan de Claude", "dia": null }
+  ]
+}

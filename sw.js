@@ -1,5 +1,5 @@
 // Primero la red (para recibir actualizaciones); sin internet, la copia guardada.
-const CACHE = 'cuentas-v1';
+const CACHE = 'cuentas-v2';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
@@ -21,4 +21,15 @@ self.addEventListener('fetch', e => {
         return r;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+
+self.addEventListener('push', e => {
+  const { titulo = 'Mis cuentas', texto = '' } = e.data?.json() ?? {};
+  e.waitUntil(self.registration.showNotification(titulo, { body: texto, icon: 'icon-192.png' }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' })
+    .then(abiertas => abiertas[0] ? abiertas[0].focus() : self.clients.openWindow('./')));
 });

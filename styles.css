@@ -75,6 +75,8 @@ legend { font-size: .9rem; color: var(--suave); margin-bottom: 6px; }
 .chips input:focus-visible + span { outline: 3px solid var(--acento); }
 form > label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--texto); }
 .check input { width: 22px; height: 22px; }
+form input, textarea { font-size: 16px; }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); color: var(--texto); font-family: monospace; word-break: break-all; }
 .error { color: var(--error) !important; margin: 0; min-height: 1.4em; }
 .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .borrar { color: var(--error); margin-right: auto; }
