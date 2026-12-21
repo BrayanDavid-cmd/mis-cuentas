@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f3d33">
+  <meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1412" media="(prefers-color-scheme: dark)">
   <title>Mis cuentas</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
@@ -11,38 +12,58 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <div class="mes">
-      <button type="button" id="mesAntes" aria-label="Mes anterior">‹</button>
-      <h1 id="mesNombre"></h1>
-      <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
-    </div>
-    <p class="etiqueta">Gastado este mes</p>
-    <p class="total" id="totalMes">$0</p>
-    <button type="button" class="ahorro" id="ahorro"></button>
-  </header>
-
   <main>
-    <section id="categorias" aria-label="Gasto por categoría"></section>
-    <section aria-label="Movimientos">
-      <ul id="lista"></ul>
+    <section class="vista" id="vistaGastos" aria-label="Gastos">
+      <div class="plata">
+        <button type="button" id="ahorro">
+          <span>Disponible</span>
+          <strong id="disponible"></strong>
+          <small>Tocar para ajustar</small>
+        </button>
+        <div id="reparto" hidden>
+          <div class="partes" aria-hidden="true"><i id="parteDisponible"></i><i id="partePrestado"></i></div>
+          <p><span class="punto"></span>Te deben <b id="heroDeben"></b></p>
+        </div>
+      </div>
+
+      <div class="mes">
+        <button type="button" id="mesAntes" aria-label="Mes anterior">‹</button>
+        <h1 id="mesNombre"></h1>
+        <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
+      </div>
+      <p class="gastado">Gastaste <strong id="totalMes">$0</strong></p>
+
+      <div id="categorias" class="tarjeta"></div>
+      <div id="lista"></div>
       <p class="vacio" id="vacio">No hay gastos en este mes. Toca <strong>Anotar gasto</strong>.</p>
     </section>
-    <section class="prestamos" aria-labelledby="tituloPrestamos">
-      <h2 id="tituloPrestamos">Préstamos</h2>
-      <p id="porCobrar"></p>
+
+    <section class="vista" id="vistaPrestamos" aria-labelledby="tituloPrestamos" hidden>
+      <h2 class="titulo" id="tituloPrestamos">Préstamos</h2>
+      <p class="resumen" id="porCobrar"></p>
       <ul id="listaPrestamos"></ul>
-      <button type="button" id="nuevoPrestamo">Anotar préstamo</button>
     </section>
-    <footer>
-      <button type="button" id="recordatorios">Recordatorios</button>
-      <button type="button" id="exportar">Guardar respaldo</button>
-      <label class="boton">Cargar respaldo<input type="file" id="importar" accept=".json,application/json" hidden></label>
-      <p id="ultimoRespaldo"></p>
-    </footer>
+
+    <section class="vista" id="vistaAjustes" aria-labelledby="tituloAjustes" hidden>
+      <h2 class="titulo" id="tituloAjustes">Ajustes</h2>
+      <div class="tarjeta opciones">
+        <button type="button" id="recordatorios">Recordatorios<small>Notificaciones en este celular</small></button>
+        <button type="button" id="exportar">Guardar respaldo<small>Descarga una copia de tus datos</small></button>
+        <label class="boton">Cargar respaldo<small>Recupera una copia guardada</small><input type="file" id="importar" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="resumen" id="ultimoRespaldo"></p>
+    </section>
   </main>
 
-  <button type="button" class="nuevo" id="nuevo">Anotar gasto</button>
+  <div class="base">
+    <button type="button" class="principal accion" id="nuevo">Anotar gasto</button>
+    <button type="button" class="principal accion" id="nuevoPrestamo" hidden>Anotar préstamo</button>
+    <nav aria-label="Secciones">
+      <button type="button" data-vista="Gastos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8"/></svg>Gastos</button>
+      <button type="button" data-vista="Prestamos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Préstamos</button>
+      <button type="button" data-vista="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Ajustes</button>
+    </nav>
+  </div>
 
   <dialog id="dlgGasto">
     <form id="formGasto">

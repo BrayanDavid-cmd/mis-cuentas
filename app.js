@@ -35,7 +35,14 @@ function pintar() {
   $('totalMes').textContent = L.formatCOP(suma);
 
   const ahorro = L.ahorroActual(datos.saldo, datos.gastos, datos.prestamos);
-  $('ahorro').textContent = ahorro === null ? 'Anotar mis ahorros' : `Ahorros: ${L.formatCOP(ahorro)}`;
+  $('disponible').textContent = ahorro === null ? 'Anotar mis ahorros' : L.formatCOP(ahorro);
+  $('disponible').classList.toggle('pide', ahorro === null);
+  const deben = L.totalPorCobrar(datos.prestamos);
+  const tengo = Math.max(ahorro ?? 0, 0);
+  $('reparto').hidden = deben <= 0;
+  $('heroDeben').textContent = L.formatCOP(deben);
+  $('parteDisponible').style.flexGrow = tengo;
+  $('partePrestado').style.flexGrow = deben;
 
   $('categorias').replaceChildren(...L.porCategoria(gastos).map(([nombre, valor]) => {
     const fila = el('div', 'cat');
@@ -46,19 +53,27 @@ function pintar() {
     return fila;
   }));
 
-  $('lista').replaceChildren(...gastos.map(g => {
-    const li = el('li');
-    const b = el('button', 'gasto');
-    b.type = 'button';
-    const izq = el('span', 'detalle');
-    izq.append(
-      el('strong', '', g.nota || g.categoria),
-      el('small', '', `${nombreDia(g.fecha)} · ${g.categoria}${g.deAhorros ? ' · de ahorros' : ''}`));
-    b.append(izq, el('b', '', L.formatCOP(g.monto)));
-    b.onclick = () => abrirGasto(g);
-    li.append(b);
-    return li;
+  const dias = [...new Set(gastos.map(g => g.fecha))];
+  $('lista').replaceChildren(...dias.map(fecha => {
+    const grupo = el('div', 'dia');
+    const filas = el('ul', 'tarjeta');
+    filas.append(...gastos.filter(g => g.fecha === fecha).map(g => {
+      const li = el('li');
+      const b = el('button', 'gasto');
+      b.type = 'button';
+      const izq = el('span', 'detalle');
+      izq.append(el('strong', '', g.nota || g.categoria));
+      const pie = [g.nota ? g.categoria : '', g.deAhorros ? 'de ahorros' : ''].filter(Boolean).join(', ');
+      if (pie) izq.append(el('small', '', pie));
+      b.append(izq, el('b', '', L.formatCOP(g.monto)));
+      b.onclick = () => abrirGasto(g);
+      li.append(b);
+      return li;
+    }));
+    grupo.append(el('h3', '', fecha === L.fechaLocal() ? 'Hoy' : nombreDia(fecha)), filas);
+    return grupo;
   }));
+  $('categorias').hidden = !gastos.length;
   $('vacio').hidden = gastos.length > 0;
 
   pintarPrestamos();
@@ -163,6 +178,17 @@ $('formSaldo').addEventListener('submit', e => {
 document.querySelectorAll('[data-cerrar]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 
 $('nuevo').onclick = () => abrirGasto();
+for (const pestana of document.querySelectorAll('nav button')) {
+  pestana.onclick = () => {
+    const vista = pestana.dataset.vista;
+    for (const v of document.querySelectorAll('.vista')) v.hidden = v.id !== `vista${vista}`;
+    for (const b of document.querySelectorAll('nav button')) b.removeAttribute('aria-current');
+    pestana.setAttribute('aria-current', 'page');
+    $('nuevo').hidden = vista !== 'Gastos';
+    $('nuevoPrestamo').hidden = vista !== 'Prestamos';
+    scrollTo(0, 0);
+  };
+}
 $('mesAntes').onclick = () => { mes = L.moverMes(mes, -1); pintar(); };
 $('mesDespues').onclick = () => { mes = L.moverMes(mes, 1); pintar(); };
 
@@ -193,6 +219,7 @@ $('importar').onchange = async e => {
 
 function pintarPrestamos() {
   const porCobrar = L.totalPorCobrar(datos.prestamos);
+  $('listaPrestamos').hidden = !datos.prestamos.length;
   $('porCobrar').textContent = datos.prestamos.length
     ? `Te deben ${L.formatCOP(porCobrar)}`
     : 'Anota aquí la plata que prestaste y lo que te van consignando.';
@@ -204,7 +231,10 @@ function pintarPrestamos() {
     const izq = el('span', 'detalle');
     izq.append(el('strong', '', p.persona),
       el('small', '', `Abonado ${L.formatCOP(L.total(p.abonos))} de ${L.formatCOP(p.monto)}`));
-    b.append(izq, el('b', '', L.pendiente(p) > 0 ? L.formatCOP(L.pendiente(p)) : 'Pagado'));
+    const avance = el('span', 'barra');
+    avance.append(el('i'));
+    avance.firstChild.style.width = `${(L.total(p.abonos) / p.monto) * 100}%`;
+    b.append(izq, el('b', '', L.pendiente(p) > 0 ? L.formatCOP(L.pendiente(p)) : 'Pagado'), avance);
     b.onclick = () => abrirAbonos(p.id);
     li.append(b);
     return li;

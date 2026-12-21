@@ -1,5 +1,5 @@
 // Primero la red (para recibir actualizaciones); sin internet, la copia guardada.
-const CACHE = 'cuentas-v3';
+const CACHE = 'cuentas-v4';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(r => {
         if (r.ok) {
           const copia = r.clone();
