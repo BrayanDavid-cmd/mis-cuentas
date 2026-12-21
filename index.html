@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f3d33">
+  <title>Mis cuentas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="mes">
+      <button type="button" id="mesAntes" aria-label="Mes anterior">‹</button>
+      <h1 id="mesNombre"></h1>
+      <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
+    </div>
+    <p class="etiqueta">Gastado este mes</p>
+    <p class="total" id="totalMes">$0</p>
+    <button type="button" class="ahorro" id="ahorro"></button>
+  </header>
+
+  <main>
+    <section id="categorias" aria-label="Gasto por categoría"></section>
+    <section aria-label="Movimientos">
+      <ul id="lista"></ul>
+      <p class="vacio" id="vacio">No hay gastos en este mes. Toca <strong>Anotar gasto</strong>.</p>
+    </section>
+    <footer>
+      <button type="button" id="exportar">Guardar respaldo</button>
+      <label class="boton">Cargar respaldo<input type="file" id="importar" accept=".json,application/json" hidden></label>
+      <p id="ultimoRespaldo"></p>
+    </footer>
+  </main>
+
+  <button type="button" class="nuevo" id="nuevo">Anotar gasto</button>
+
+  <dialog id="dlgGasto">
+    <form id="formGasto">
+      <h2 id="tituloGasto">Nuevo gasto</h2>
+      <label>Monto
+        <input id="monto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0" required>
+      </label>
+      <fieldset>
+        <legend>Categoría</legend>
+        <div class="chips" id="chips"></div>
+      </fieldset>
+      <label>Nota (opcional)
+        <input id="nota" maxlength="80" autocomplete="off" placeholder="Ej: mercado, pasaje">
+      </label>
+      <label>Fecha
+        <input id="fecha" type="date" required>
+      </label>
+      <label class="check"><input type="checkbox" id="deAhorros"> Salió de mis ahorros</label>
+      <p class="error" id="errorGasto" role="alert"></p>
+      <div class="acciones">
+        <button type="button" class="borrar" id="borrar">Borrar</button>
+        <button type="button" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgSaldo">
+    <form id="formSaldo">
+      <h2>¿Cuánto tienes ahorrado hoy?</h2>
+      <p>Cuenta lo real: banco, Nequi y efectivo. Los gastos que marques como "de mis ahorros" se restan de aquí.</p>
+      <label>Total
+        <input id="saldoMonto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0" required>
+      </label>
+      <div class="acciones">
+        <button type="button" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="status" hidden>
+    <span id="avisoTexto"></span>
+    <button type="button" id="deshacer" hidden>Deshacer</button>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
