@@ -1,8 +1,8 @@
 {
   "pagos": [
-    { "nombre": "Arriendo", "dia": null },
-    { "nombre": "Plan de datos", "dia": null },
+    { "nombre": "Arriendo", "dia": 19 },
+    { "nombre": "Plan de datos", "dia": 12 },
     { "nombre": "Gimnasio", "dia": null },
-    { "nombre": "Plan de Claude", "dia": null }
+    { "nombre": "Plan de Claude", "dia": 3 }
   ]
 }
