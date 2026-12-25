@@ -129,6 +129,9 @@ input:not([type=checkbox], [type=radio], [type=file]), select, textarea {
   display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 0 14px; font-size: 1rem;
   border: 1px solid var(--borde); border-radius: 14px; background: var(--fondo); color: var(--texto);
 }
+/* En iPhone el campo de fecha trae un ancho propio y se salía de la ventana. */
+input[type=date] { -webkit-appearance: none; appearance: none; display: flex; align-items: center; min-width: 0; max-width: 100%; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input.monto, form input.monto { font: 400 2rem var(--cifra); min-height: 68px; text-align: center; }
 textarea { padding: 10px 14px; font-family: ui-monospace, monospace; word-break: break-all; }
 [aria-invalid=true]:not([type=radio]) { border-color: var(--error) !important; border-width: 2px !important; }
