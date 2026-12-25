@@ -65,6 +65,12 @@
       <h1 class="titulo" id="tituloResumen">Resumen</h1>
       <h2 class="seccion">Cuánto genera cada fuente</h2>
       <table id="tablaFuentes"></table>
+      <h2 class="seccion">Ganancia por negocio</h2>
+      <div class="periodo" role="group" aria-label="Periodo de la ganancia">
+        <button type="button" id="gananciaMes" aria-pressed="true">Este mes</button>
+        <button type="button" id="gananciaAno" aria-pressed="false">Este año</button>
+      </div>
+      <table id="tablaNegocios"></table>
       <h2 class="seccion">Últimos 6 meses</h2>
       <div class="tarjeta bloque">
         <p class="leyenda"><span class="ing"></span>Entró <span class="gas"></span>Gastaste</p>
@@ -125,6 +131,9 @@
         <legend>Categoría</legend>
         <div class="chips" id="chips"></div>
       </fieldset>
+      <label id="bloqueNegocio" hidden>¿De cuál negocio?
+        <select id="negocio"></select>
+      </label>
       <label>Nota (opcional)
         <input id="nota" maxlength="80" autocomplete="off" placeholder="Ej: mercado, pasaje">
       </label>

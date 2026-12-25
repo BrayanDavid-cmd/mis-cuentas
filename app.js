@@ -60,7 +60,7 @@ function pintarMovimientos() {
       ? fila({ titulo: m.nota || m.fuente, pie: m.nota ? m.fuente : 'Ingreso', valor: `+${L.formatCOP(m.monto)}`,
           clase: 'entra', dibujo: 'Ingreso', alTocar: () => abrirIngreso(m) })
       : fila({ titulo: m.nota || m.categoria,
-          pie: [m.nota ? m.categoria : '',
+          pie: [m.nota ? m.categoria : '', m.negocio,
             m.compartido ? `tu parte de ${L.formatCOP(m.monto)}${m.pagadoPor === 'pareja' ? ', pagó tu pareja' : ''}` : ''].filter(Boolean).join(', '),
           valor: L.formatCOP(L.miParte(m)), dibujo: m.categoria, alTocar: () => abrirGasto(m) })));
     grupo.append(el('h3', '', nombreDia(fecha)), filas);
@@ -103,31 +103,44 @@ function pagarFijo(f) {
       if (!v.monto) return ['monto', 'Escribe el valor.'];
       if (!v.fecha) return ['fecha', 'Elige la fecha.'];
       guardarGasto({ id: nuevoId(), creado: Date.now(), monto: v.monto, categoria: f.categoria, nota: f.nombre,
-        fecha: v.fecha, fijoId: f.id, mesFijo: mes,
+        fecha: v.fecha, fijoId: f.id, mesFijo: mes, negocio: f.categoria === 'Negocio' ? f.negocio || '' : '',
         compartido: !!f.compartido, parte: estado.datos.pareja.parte, pagadoPor: 'yo' });
     },
   });
 }
 
 function abrirIngreso(i) {
+  const costo = i && estado.datos.gastos.find(g => g.ingresoId === i.id);
   formulario({
     titulo: i ? 'Editar ingreso' : 'Nuevo ingreso',
     campos: [
       { id: 'monto', etiqueta: 'Monto', tipo: 'monto', valor: i?.monto },
       { id: 'fuente', etiqueta: '¿De dónde viene?', tipo: 'opciones', opciones: L.FUENTES, valor: i?.fuente },
+      { id: 'costo', etiqueta: '¿Cuánto te costó este trabajo? (opcional)', tipo: 'monto', valor: costo?.monto,
+        visibleSi: ['fuente', L.NEGOCIOS] },
       { id: 'nota', etiqueta: 'Nota (opcional)', valor: i?.nota },
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', valor: i?.fecha || L.fechaLocal() },
     ],
-    guardar: v => {
+    guardar: ({ costo: valorCosto, ...v }) => {
       if (!v.monto) return ['monto', 'Escribe el monto.'];
       if (!v.fecha) return ['fecha', 'Elige la fecha.'];
       const ingreso = { id: i?.id || nuevoId(), creado: i?.creado || Date.now(), ...v };
+      const gastos = estado.datos.gastos.filter(g => g.ingresoId !== ingreso.id);
+      // El gasto lleva la misma fecha y hora de anotado que su ingreso: entran o salen juntos del saldo.
+      if (valorCosto && L.NEGOCIOS.includes(v.fuente)) {
+        gastos.push({ id: nuevoId(), ...costo, monto: valorCosto, categoria: 'Negocio', negocio: v.fuente,
+          nota: v.nota ? `Costo: ${v.nota}` : `Costo de ${v.fuente}`, fecha: v.fecha, creado: ingreso.creado,
+          ingresoId: ingreso.id });
+      }
       estado.mes = v.fecha.slice(0, 7);
-      aplicar({ ingresos: [...estado.datos.ingresos.filter(x => x.id !== ingreso.id), ingreso] });
+      aplicar({ ingresos: [...estado.datos.ingresos.filter(x => x.id !== ingreso.id), ingreso], gastos });
     },
     borrar: i && (() => {
-      aplicar({ ingresos: estado.datos.ingresos.filter(x => x.id !== i.id) });
-      avisar('Ingreso borrado', () => aplicar({ ingresos: [...estado.datos.ingresos, i] }));
+      aplicar({ ingresos: estado.datos.ingresos.filter(x => x.id !== i.id),
+        gastos: estado.datos.gastos.filter(g => g.ingresoId !== i.id) });
+      avisar(costo ? 'Ingreso y su costo borrados' : 'Ingreso borrado', () => aplicar({
+        ingresos: [...estado.datos.ingresos, i],
+        gastos: costo ? [...estado.datos.gastos, costo] : estado.datos.gastos }));
     }),
   });
 }
@@ -165,6 +178,8 @@ function abrirGasto(g) {
   $('compartido').checked = !!g?.compartido;
   $('pagadoPor').value = g?.pagadoPor || 'yo';
   $('bloquePago').hidden = !g?.compartido;
+  $('negocio').value = g?.negocio || '';
+  $('bloqueNegocio').hidden = g?.categoria !== 'Negocio';
   if (g) document.querySelector(`input[name=categoria][value="${g.categoria}"]`).checked = true;
   $('dlgGasto').showModal();
 }
@@ -179,6 +194,14 @@ $('chips').append(...L.CATEGORIAS.map(c => {
   label.append(radio, chip);
   return label;
 }));
+
+const OPCIONES_NEGOCIO = [['', 'Ninguno en particular'], ...L.NEGOCIOS.map(n => [n, n])];
+$('negocio').append(...OPCIONES_NEGOCIO.map(([valor, texto]) => {
+  const op = el('option', '', texto);
+  op.value = valor;
+  return op;
+}));
+$('chips').addEventListener('change', e => { $('bloqueNegocio').hidden = e.target.value !== 'Negocio'; });
 
 $('monto').addEventListener('input', () => {
   const n = L.parseMonto($('monto').value);
@@ -204,6 +227,7 @@ $('formGasto').addEventListener('submit', e => {
     compartido,
     parte: editando?.compartido ? editando.parte : estado.datos.pareja.parte,
     pagadoPor: compartido ? $('pagadoPor').value : 'yo',
+    negocio: categoria === 'Negocio' ? $('negocio').value : '',
   };
   if (guardarGasto(gasto)) $('dlgGasto').close();
 });

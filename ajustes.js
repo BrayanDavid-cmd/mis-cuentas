@@ -29,6 +29,8 @@ function editarFijo(f) {
       { id: 'nombre', etiqueta: 'Nombre', valor: f?.nombre },
       { id: 'monto', etiqueta: 'Valor (completo si es compartido)', tipo: 'monto', valor: f?.monto },
       { id: 'categoria', etiqueta: 'Categoría', tipo: 'opciones', opciones: L.CATEGORIAS, valor: f?.categoria },
+      { id: 'negocio', etiqueta: '¿De cuál negocio?', tipo: 'opciones', valor: f?.negocio || '',
+        opciones: [['', 'Ninguno en particular'], ...L.NEGOCIOS], visibleSi: ['categoria', ['Negocio']] },
       { id: 'dia', etiqueta: 'Día de pago (opcional)', tipo: 'numero', valor: f?.dia || '' },
       { id: 'compartido', etiqueta: 'Compartido con mi pareja', tipo: 'check', valor: f?.compartido },
     ],

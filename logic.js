@@ -98,16 +98,30 @@ export function porFuente(ingresos, periodo) {
   }));
 }
 
-export function extrasYSueldo(ingresos, mes) {
+export const NEGOCIOS = ['ConfíaTec', 'Software', 'Ventas'];
+
+// Entró, costó y quedó por negocio en un mes o en un año. En los compartidos cuesta solo mi parte.
+export function porNegocio(ingresos, gastos, periodo) {
+  const delPeriodo = lista => lista.filter(m => m.fecha.startsWith(periodo));
+  return Object.fromEntries(NEGOCIOS.map(n => {
+    const entro = total(delPeriodo(ingresos).filter(i => i.fuente === n));
+    const costos = total(mios(delPeriodo(gastos).filter(g => g.negocio === n)));
+    return [n, { entro, costos, quedo: entro - costos }];
+  }));
+}
+
+// Los extras son ganancia: a lo que no es sueldo se le restan los costos de los negocios.
+export function extrasYSueldo(ingresos, mes, gastos = []) {
   const lista = ingresos.filter(i => i.fecha.startsWith(mes));
   const sueldo = total(lista.filter(i => i.fuente === 'Sueldo'));
-  return { sueldo, extras: total(lista) - sueldo };
+  const costos = total(mios(gastos.filter(g => g.negocio && g.fecha.startsWith(mes))));
+  return { sueldo, extras: total(lista) - sueldo - costos };
 }
 
 // Meses seguidos en que los ingresos extra igualan el sueldo. El mes en curso suma si ya cumple.
-export function mesesSeguidos(ingresos, mesActual) {
+export function mesesSeguidos(ingresos, mesActual, gastos = []) {
   const cumple = m => {
-    const { sueldo, extras } = extrasYSueldo(ingresos, m);
+    const { sueldo, extras } = extrasYSueldo(ingresos, m, gastos);
     return sueldo > 0 && extras >= sueldo;
   };
   let n = cumple(mesActual) ? 1 : 0;

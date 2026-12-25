@@ -8,6 +8,36 @@ function meta(titulo, valor, fraccion) {
   return div;
 }
 
+let gananciaDelAno = false;
+
+function pintarGanancia(datos, hoy) {
+  const cuentas = L.porNegocio(datos.ingresos, datos.gastos, gananciaDelAno ? hoy.slice(0, 4) : hoy);
+  const renglon = (celdas, cabecera) => {
+    const tr = el('tr');
+    tr.append(...celdas.map((texto, n) => {
+      const c = el(cabecera || n === 0 ? 'th' : 'td', '', texto);
+      if (cabecera) c.scope = 'col';
+      else if (n === 0) c.scope = 'row';
+      return c;
+    }));
+    return tr;
+  };
+  const suma = campo => L.NEGOCIOS.reduce((s, n) => s + cuentas[n][campo], 0);
+  const cifras = c => [L.formatCOP(c.entro), L.formatCOP(c.costos), L.formatCOP(c.quedo)];
+  $('tablaNegocios').replaceChildren(renglon(['Negocio', 'Entró', 'Costos', 'Te quedó'], true),
+    ...L.NEGOCIOS.map(n => renglon([n, ...cifras(cuentas[n])])),
+    renglon(['Total', ...cifras({ entro: suma('entro'), costos: suma('costos'), quedo: suma('quedo') })]));
+}
+
+for (const [id, delAno] of [['gananciaMes', false], ['gananciaAno', true]]) {
+  $(id).onclick = () => {
+    gananciaDelAno = delAno;
+    $('gananciaMes').setAttribute('aria-pressed', String(!delAno));
+    $('gananciaAno').setAttribute('aria-pressed', String(delAno));
+    pintarGanancia(estado.datos, L.fechaLocal().slice(0, 7));
+  };
+}
+
 function pintarResumen() {
   const { datos } = estado;
   const hoy = L.fechaLocal().slice(0, 7);
@@ -43,6 +73,7 @@ function pintarResumen() {
   $('tabla').replaceChildren(renglon('th', ['Mes', 'Entró', 'Gastaste']),
     ...meses.map(m => renglon('td', [nombreMes(m.mes, true), L.formatCOP(m.ingresos), L.formatCOP(m.gastos)])));
 
+  pintarGanancia(datos, hoy);
   const ano = hoy.slice(0, 4);
   const esteMes = L.porFuente(datos.ingresos, hoy);
   const esteAno = L.porFuente(datos.ingresos, ano);
@@ -84,14 +115,14 @@ function pintarResumen() {
   const fondo = conGasto.length ? 3 * conGasto.reduce((s, m) => s + m.gastos, 0) / conGasto.length : 0;
   const tengo = L.disponible(datos) ?? 0;
   const servicios = L.delMes(datos.ingresos, hoy).filter(i => i.fuente === 'ConfíaTec').length;
-  const { sueldo, extras } = L.extrasYSueldo(datos.ingresos, hoy);
-  const seguidos = L.mesesSeguidos(datos.ingresos, hoy);
+  const { sueldo, extras } = L.extrasYSueldo(datos.ingresos, hoy, datos.gastos);
+  const seguidos = L.mesesSeguidos(datos.ingresos, hoy, datos.gastos);
   $('metas').replaceChildren(
     meta('Clientes con mensualidad', `${datos.metas.clientes} de 8`, datos.metas.clientes / 8),
     meta('Servicios ConfíaTec este mes', `${servicios} de 4`, servicios / 4),
     meta('Reseñas en Facebook', `${datos.metas.resenas} de 15`, datos.metas.resenas / 15),
     meta('Fondo de emergencia', fondo ? `${L.formatCOP(tengo)} de ${L.formatCOP(fondo)}` : 'Faltan gastos', fondo ? tengo / fondo : 0),
-    meta('Extras frente al sueldo', sueldo ? `${L.formatCOP(extras)} de ${L.formatCOP(sueldo)}` : 'Anota tu sueldo', sueldo ? extras / sueldo : 0),
+    meta('Ganancia extra frente al sueldo', sueldo ? `${L.formatCOP(extras)} de ${L.formatCOP(sueldo)}` : 'Anota tu sueldo', sueldo ? extras / sueldo : 0),
     meta('Meses seguidos igualando el sueldo', `${seguidos} de 3`, seguidos / 3));
 
   $('bloqueCuadres').hidden = !datos.cuadres.length;

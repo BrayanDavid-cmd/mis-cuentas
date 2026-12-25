@@ -129,6 +129,7 @@ export function formulario({ titulo, ayuda, campos, guardar: alGuardar, borrar }
   form.append(encabezado);
   if (ayuda) form.append(el('p', '', ayuda));
   const controles = {};
+  const condicionados = [];
   for (const c of campos) {
     const label = el('label', c.tipo === 'check' ? 'check' : '');
     let input;
@@ -157,8 +158,14 @@ export function formulario({ titulo, ayuda, campos, guardar: alGuardar, borrar }
       }
     }
     controles[c.id] = input;
+    if (c.visibleSi) condicionados.push([label, c.visibleSi]);
     label.append(...(c.tipo === 'check' ? [input, c.etiqueta] : [c.etiqueta, input]));
     form.append(label);
+  }
+  for (const [label, [otro, valores]] of condicionados) {
+    const revisar = () => { label.hidden = !valores.includes(controles[otro].value); };
+    controles[otro].addEventListener('change', revisar);
+    revisar();
   }
   const error = el('p', 'error');
   error.setAttribute('role', 'alert');
