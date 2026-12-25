@@ -40,6 +40,22 @@ export function marcarError(campo, parrafo, texto) {
   campo.focus();
 }
 
+// Con una ventana abierta, la página de atrás queda fija: si no, en el celular se desliza con el dedo.
+let posicion = 0;
+new MutationObserver(() => {
+  const abierta = !!document.querySelector('dialog[open]');
+  if (abierta === document.body.classList.contains('fijo')) return;
+  if (abierta) {
+    posicion = scrollY;
+    document.body.style.top = `-${posicion}px`;
+    document.body.classList.add('fijo');
+  } else {
+    document.body.classList.remove('fijo');
+    document.body.style.top = '';
+    scrollTo(0, posicion);
+  }
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+
 export function el(tag, clase, texto) {
   const e = document.createElement(tag);
   if (clase) e.className = clase;

@@ -1,5 +1,5 @@
 // Primero la red (para recibir actualizaciones); sin internet, la copia guardada.
-const CACHE = 'cuentas-v10';
+const CACHE = 'cuentas-v11';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js', 'ui.js', 'deudas.js', 'resumen.js', 'ajustes.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
