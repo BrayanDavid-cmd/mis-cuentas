@@ -7,6 +7,39 @@ export const estado = { datos: cargar(), mes: L.fechaLocal().slice(0, 7) };
 export const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 export const vistas = [];
 
+const TRAZOS = {
+  Casa: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
+  Comida: 'M5 3v5a2 2 0 004 0V3M7 3v18M17 3c-2 0-3 3-3 6s1 4 3 4zm0 10v8',
+  Transporte: 'M5 17V6a2 2 0 012-2h10a2 2 0 012 2v11zM5 11h14M8 17v3M16 17v3M8 14h.01M16 14h.01',
+  Personal: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-6 8-6s7 2 8 6',
+  Negocio: 'M4 8h16v12H4zM9 8V5h6v3M4 13h16',
+  Gustos: 'M12 20s-8-4.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.5-8 11-8 11z',
+  Otros: 'M5 12h.01M12 12h.01M19 12h.01',
+  Ingreso: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+};
+
+// Solo dibuja los trazos fijos de arriba; es un adorno, el texto ya dice la categoría.
+export function icono(nombre) {
+  const caja = el('span', 'ico');
+  caja.setAttribute('aria-hidden', 'true');
+  caja.innerHTML = `<svg viewBox="0 0 24 24"><path d="${TRAZOS[nombre] || TRAZOS.Otros}"/></svg>`;
+  return caja;
+}
+
+// Muestra el error, lo asocia al campo y lleva el foco allí.
+export function marcarError(campo, parrafo, texto) {
+  parrafo.textContent = texto;
+  if (!campo) return;
+  parrafo.id ||= `error-${nuevoId()}`;
+  campo.setAttribute('aria-invalid', 'true');
+  campo.setAttribute('aria-describedby', parrafo.id);
+  campo.addEventListener('input', () => {
+    campo.removeAttribute('aria-invalid');
+    parrafo.textContent = '';
+  }, { once: true });
+  campo.focus();
+}
+
 export function el(tag, clase, texto) {
   const e = document.createElement(tag);
   if (clase) e.className = clase;
@@ -52,19 +85,26 @@ let temporizador;
 export function avisar(texto, deshacer) {
   clearTimeout(temporizador);
   $('avisoTexto').textContent = texto;
+  $('anuncio').textContent = deshacer ? `${texto}. Puedes deshacerlo.` : texto;
   $('deshacer').hidden = !deshacer;
   $('deshacer').onclick = () => { $('aviso').hidden = true; deshacer(); };
   $('aviso').hidden = false;
-  temporizador = setTimeout(() => { $('aviso').hidden = true; }, 6000);
+  const cerrar = () => {
+    // No quitar el botón mientras alguien está sobre él.
+    if ($('aviso').contains(document.activeElement)) temporizador = setTimeout(cerrar, 3000);
+    else $('aviso').hidden = true;
+  };
+  temporizador = setTimeout(cerrar, deshacer ? 10000 : 6000);
 }
 
-export function fila({ titulo, pie, valor, clase, alTocar }) {
+export function fila({ titulo, pie, valor, clase, alTocar, dibujo }) {
   const li = el('li');
   const b = el('button', 'gasto');
   b.type = 'button';
   const izq = el('span', 'detalle');
   izq.append(el('strong', '', titulo));
   if (pie) izq.append(el('small', '', pie));
+  if (dibujo) b.append(icono(dibujo));
   b.append(izq, el('b', clase, valor));
   b.onclick = alTocar;
   li.append(b);
@@ -73,6 +113,7 @@ export function fila({ titulo, pie, valor, clase, alTocar }) {
 
 export function barra(fraccion, clase = '') {
   const b = el('span', `barra ${clase}`);
+  b.setAttribute('aria-hidden', 'true');
   b.append(el('i'));
   b.firstChild.style.width = `${Math.min(Math.max(fraccion, 0), 1) * 100}%`;
   return b;
@@ -83,7 +124,9 @@ export function formulario({ titulo, ayuda, campos, guardar: alGuardar, borrar }
   const dlg = $('dlgForm');
   const form = el('form');
   form.noValidate = true;
-  form.append(el('h2', '', titulo));
+  const encabezado = el('h2', '', titulo);
+  encabezado.id = 'formTitulo';
+  form.append(encabezado);
   if (ayuda) form.append(el('p', '', ayuda));
   const controles = {};
   for (const c of campos) {
@@ -140,8 +183,9 @@ export function formulario({ titulo, ayuda, campos, guardar: alGuardar, borrar }
       valores[c.id] = c.tipo === 'check' ? i.checked
         : c.tipo === 'monto' || c.tipo === 'numero' ? L.parseMonto(i.value) : i.value.trim();
     }
+    // guardar devuelve [campo, mensaje] cuando algo falta.
     const problema = alGuardar(valores);
-    if (problema) error.textContent = problema;
+    if (problema) marcarError(controles[problema[0]], error, problema[1]);
     else dlg.close();
   };
   dlg.replaceChildren(form);

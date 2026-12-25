@@ -1,6 +1,6 @@
 // Préstamos y cuentas con la pareja.
 import * as L from './logic.js';
-import { $, el, estado, vistas, nuevoId, nombreDia, aplicar, avisar, fila, barra, formulario } from './ui.js';
+import { $, el, estado, vistas, nuevoId, nombreDia, aplicar, avisar, fila, barra, formulario, marcarError } from './ui.js';
 
 let abierto = null; // id del préstamo que se está viendo
 
@@ -32,6 +32,7 @@ function pintarDeudas() {
     const li = el('li', 'abono');
     const quitar = el('button', 'borrar', 'Quitar');
     quitar.type = 'button';
+    quitar.setAttribute('aria-label', `Quitar pago de ${L.formatCOP(Math.abs(p.monto))}, ${nombreDia(p.fecha)}`);
     quitar.onclick = () => {
       aplicar({ pagosPareja: estado.datos.pagosPareja.filter(x => x.id !== p.id) });
       avisar('Pago quitado', () => aplicar({ pagosPareja: [...estado.datos.pagosPareja, p] }));
@@ -53,7 +54,8 @@ $('pagoPareja').onclick = () => {
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', valor: L.fechaLocal() },
     ],
     guardar: v => {
-      if (!v.monto || !v.fecha) return 'Escribe el valor y la fecha.';
+      if (!v.monto) return ['monto', 'Escribe el valor.'];
+      if (!v.fecha) return ['fecha', 'Elige la fecha.'];
       aplicar({ pagosPareja: [...estado.datos.pagosPareja,
         { id: nuevoId(), creado: Date.now(), monto: v.monto * Number(v.sentido), fecha: v.fecha }] });
     },
@@ -76,6 +78,7 @@ function pintarAbonos() {
     const li = el('li', 'abono');
     const quitar = el('button', 'borrar', 'Quitar');
     quitar.type = 'button';
+    quitar.setAttribute('aria-label', `Quitar abono de ${L.formatCOP(a.monto)}, ${nombreDia(a.fecha)}`);
     quitar.onclick = () => {
       if (!confirm('¿Quitar este abono?')) return;
       if (cambiarAbonos(p.id, l => l.filter(x => x.id !== a.id))) pintarAbonos();
@@ -112,7 +115,9 @@ $('formPrestamo').addEventListener('submit', e => {
   e.preventDefault();
   const persona = $('persona').value.trim();
   const monto = L.parseMonto($('prestamoMonto').value);
-  if (!persona || !monto) return void ($('errorPrestamo').textContent = 'Escribe el nombre y el monto.');
+  if (!persona) return marcarError($('persona'), $('errorPrestamo'), 'Escribe el nombre.');
+  if (!monto) return marcarError($('prestamoMonto'), $('errorPrestamo'), 'Escribe cuánto te debe.');
+  if (!$('prestamoFecha').value) return marcarError($('prestamoFecha'), $('errorPrestamo'), 'Elige la fecha.');
   const prestamo = { id: nuevoId(), creado: Date.now(), persona, monto,
     fecha: $('prestamoFecha').value, deAhorros: $('prestamoDeAhorros').checked, abonos: [] };
   if (aplicar({ prestamos: [...estado.datos.prestamos, prestamo] })) $('dlgPrestamo').close();
@@ -123,8 +128,9 @@ $('formAbono').addEventListener('submit', e => {
   const p = buscar();
   const monto = L.parseMonto($('abonoMonto').value);
   const fecha = $('abonoFecha').value;
-  if (!monto || !fecha) return void ($('errorAbono').textContent = 'Escribe el monto y la fecha.');
-  if (monto > L.pendiente(p)) return void ($('errorAbono').textContent = `Solo falta ${L.formatCOP(L.pendiente(p))}.`);
+  if (!monto) return marcarError($('abonoMonto'), $('errorAbono'), 'Escribe el monto.');
+  if (!fecha) return marcarError($('abonoFecha'), $('errorAbono'), 'Elige la fecha.');
+  if (monto > L.pendiente(p)) return marcarError($('abonoMonto'), $('errorAbono'), `Solo falta ${L.formatCOP(L.pendiente(p))}.`);
   if (cambiarAbonos(p.id, l => [...l, { id: nuevoId(), creado: Date.now(), monto, fecha }])) {
     $('dlgAbonos').close();
     avisar(`Abono de ${L.formatCOP(monto)} guardado`);

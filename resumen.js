@@ -33,7 +33,11 @@ function pintarResumen() {
 
   const renglon = (tag, celdas) => {
     const tr = el('tr');
-    tr.append(...celdas.map(c => el(tag, '', c)));
+    tr.append(...celdas.map(c => {
+      const celda = el(tag, '', c);
+      if (tag === 'th') celda.scope = 'col';
+      return celda;
+    }));
     return tr;
   };
   $('tabla').replaceChildren(renglon('th', ['Mes', 'Entró', 'Gastaste']),

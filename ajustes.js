@@ -11,6 +11,7 @@ function pintarAjustes() {
     titulo: f.nombre,
     pie: [f.categoria, f.dia ? `día ${f.dia}` : '', f.compartido ? 'compartido' : ''].filter(Boolean).join(', '),
     valor: L.formatCOP(f.monto),
+    dibujo: f.categoria,
     alTocar: () => editarFijo(f),
   })));
   $('configParejaPie').textContent = `${datos.pareja.nombre}: tú pones el ${datos.pareja.parte} %`;
@@ -32,8 +33,9 @@ function editarFijo(f) {
       { id: 'compartido', etiqueta: 'Compartido con mi pareja', tipo: 'check', valor: f?.compartido },
     ],
     guardar: v => {
-      if (!v.nombre || !v.monto) return 'Escribe el nombre y el valor.';
-      if (v.dia > 31) return 'El día va de 1 a 31.';
+      if (!v.nombre) return ['nombre', 'Escribe el nombre.'];
+      if (!v.monto) return ['monto', 'Escribe el valor.'];
+      if (v.dia > 31) return ['dia', 'El día va de 1 a 31.'];
       const fijo = { ...f, id: f?.id || nuevoId(), ...v };
       const resto = estado.datos.fijos;
       aplicar({ fijos: f ? resto.map(x => x.id === f.id ? fijo : x) : [...resto, fijo] });
@@ -61,7 +63,7 @@ $('configPareja').onclick = () => formulario({
     { id: 'parte', etiqueta: 'Qué porcentaje pones tú', tipo: 'numero', valor: estado.datos.pareja.parte },
   ],
   guardar: v => {
-    if (v.parte > 100) return 'El porcentaje va de 0 a 100.';
+    if (v.parte > 100) return ['parte', 'El porcentaje va de 0 a 100.'];
     aplicar({ pareja: { nombre: v.nombre || 'Mi pareja', parte: v.parte } });
   },
 });

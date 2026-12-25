@@ -14,6 +14,7 @@
 <body>
   <main>
     <section class="vista" id="vistaGastos" aria-label="Gastos">
+      <h1 class="oculto">Mis cuentas</h1>
       <div class="plata">
         <button type="button" id="ahorro">
           <span>Disponible</span>
@@ -28,62 +29,71 @@
 
       <div class="mes">
         <button type="button" id="mesAntes" aria-label="Mes anterior">‹</button>
-        <h1 id="mesNombre"></h1>
+        <h2 id="mesNombre" aria-live="polite"></h2>
         <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
       </div>
-      <p class="gastado">Entró <strong id="entroMes">$0</strong> y gastaste <strong id="totalMes">$0</strong></p>
+      <div class="resumenMes">
+        <p>Entró <strong class="entra" id="entroMes">$0</strong></p>
+        <p>Gastaste <strong id="totalMes">$0</strong></p>
+      </div>
 
-      <div id="porPagar" hidden><h3>Por pagar este mes</h3><ul class="tarjeta" id="listaFijos"></ul></div>
+      <div id="porPagar" hidden><h2 class="seccion">Por pagar este mes</h2><ul class="tarjeta" id="listaFijos"></ul></div>
 
-      <div id="categorias" class="tarjeta"></div>
+      <div id="bloqueCategorias"><h2 class="seccion">En qué se fue</h2><div id="categorias" class="tarjeta"></div></div>
       <div id="lista"></div>
-      <p class="vacio" id="vacio">Todavía no hay movimientos en este mes.</p>
+      <div class="vacio" id="vacio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8"/></svg>
+        <p>Todavía no hay movimientos en este mes.</p>
+        <p>Toca <strong>Anotar gasto</strong> para empezar.</p>
+      </div>
     </section>
 
-    <section class="vista" id="vistaDeudas" aria-labelledby="tituloPrestamos" hidden>
-      <h2 class="titulo">Con tu pareja</h2>
+    <section class="vista" id="vistaDeudas" aria-labelledby="tituloDeudas" hidden>
+      <h1 class="titulo" id="tituloDeudas">Deudas</h1>
+      <h2 class="seccion">Con tu pareja</h2>
       <div class="tarjeta bloque">
         <p id="saldoPareja"></p>
         <button type="button" id="pagoPareja">Registrar un pago</button>
         <ul id="listaPagos"></ul>
       </div>
-      <h2 class="titulo" id="tituloPrestamos">Préstamos</h2>
+      <h2 class="seccion">Préstamos</h2>
       <p class="resumen" id="porCobrar"></p>
       <ul id="listaPrestamos"></ul>
     </section>
 
     <section class="vista" id="vistaResumen" aria-labelledby="tituloResumen" hidden>
-      <h2 class="titulo" id="tituloResumen">Resumen</h2>
-      <h3>Últimos 6 meses</h3>
+      <h1 class="titulo" id="tituloResumen">Resumen</h1>
+      <h2 class="seccion">Últimos 6 meses</h2>
       <div class="tarjeta bloque">
         <p class="leyenda"><span class="ing"></span>Entró <span class="gas"></span>Gastaste</p>
         <div id="grafica"></div>
         <p id="detalleGrafica" role="status"></p>
         <details><summary>Ver en tabla</summary><table id="tabla"></table></details>
       </div>
-      <h3>Este mes frente al anterior</h3>
+      <h2 class="seccion">Este mes frente al anterior</h2>
       <div class="tarjeta bloque" id="comparacion"></div>
-      <h3>Metas 2027</h3>
+      <h2 class="seccion">Metas 2027</h2>
       <div class="tarjeta bloque" id="metas"></div>
       <button type="button" id="editarMetas">Actualizar clientes y reseñas</button>
-      <div id="bloqueCuadres" hidden><h3>Cuadres</h3><ul class="tarjeta" id="listaCuadres"></ul></div>
+      <div id="bloqueCuadres" hidden><h2 class="seccion">Cuadres</h2><ul class="tarjeta" id="listaCuadres"></ul></div>
     </section>
 
     <section class="vista" id="vistaAjustes" aria-labelledby="tituloAjustes" hidden>
-      <h2 class="titulo" id="tituloAjustes">Ajustes</h2>
-      <h3>Gastos fijos</h3>
+      <h1 class="titulo" id="tituloAjustes">Ajustes</h1>
+      <h2 class="seccion">Gastos fijos</h2>
       <ul class="tarjeta" id="listaFijosAjustes"></ul>
       <button type="button" id="nuevoFijo">Agregar gasto fijo</button>
-      <h3>Presupuesto y pareja</h3>
+      <h2 class="seccion">Presupuesto y pareja</h2>
       <div class="tarjeta opciones">
         <button type="button" id="presupuesto">Presupuesto por categoría<small>Límite mensual con alerta</small></button>
         <button type="button" id="configPareja">Gastos compartidos<small id="configParejaPie"></small></button>
       </div>
-      <h3>La app</h3>
+      <h2 class="seccion">La app</h2>
       <div class="tarjeta opciones">
         <button type="button" id="recordatorios">Recordatorios<small>Notificaciones en este celular</small></button>
         <button type="button" id="exportar">Guardar respaldo<small>Descarga una copia de tus datos</small></button>
-        <label class="boton">Cargar respaldo<small>Recupera una copia guardada</small><input type="file" id="importar" accept=".json,application/json" hidden></label>
+        <button type="button" id="cargar">Cargar respaldo<small>Recupera una copia guardada</small></button>
+        <input type="file" id="importar" accept=".json,application/json" hidden>
       </div>
       <p class="resumen" id="ultimoRespaldo"></p>
     </section>
@@ -103,8 +113,8 @@
     </nav>
   </div>
 
-  <dialog id="dlgGasto">
-    <form id="formGasto">
+  <dialog id="dlgGasto" aria-labelledby="tituloGasto">
+    <form id="formGasto" novalidate>
       <h2 id="tituloGasto">Nuevo gasto</h2>
       <label>Monto
         <input id="monto" class="monto" inputmode="numeric" autocomplete="off" placeholder="0" required>
@@ -132,11 +142,11 @@
     </form>
   </dialog>
 
-  <dialog id="dlgForm"></dialog>
+  <dialog id="dlgForm" aria-labelledby="formTitulo"></dialog>
 
-  <dialog id="dlgPrestamo">
-    <form id="formPrestamo">
-      <h2>Nuevo préstamo</h2>
+  <dialog id="dlgPrestamo" aria-labelledby="prestamoTitulo">
+    <form id="formPrestamo" novalidate>
+      <h2 id="prestamoTitulo">Nuevo préstamo</h2>
       <label>¿A quién le prestaste?
         <input id="persona" maxlength="60" autocomplete="off" required>
       </label>
@@ -156,7 +166,7 @@
     </form>
   </dialog>
 
-  <dialog id="dlgAbonos">
+  <dialog id="dlgAbonos" aria-labelledby="abonoTitulo">
     <form id="formAbono">
       <h2 id="abonoTitulo"></h2>
       <p id="abonoResumen"></p>
@@ -178,8 +188,8 @@
     </form>
   </dialog>
 
-  <dialog id="dlgAvisos">
-    <h2>Recordatorios</h2>
+  <dialog id="dlgAvisos" aria-labelledby="avisosTitulo">
+    <h2 id="avisosTitulo">Recordatorios</h2>
     <p>Cada noche para anotar los gastos, y en la mañana los días de pago.</p>
     <p id="estadoAvisos" role="status"></p>
     <label id="bloqueCodigo" hidden>Código de este celular
@@ -192,7 +202,8 @@
     </div>
   </dialog>
 
-  <div class="aviso" id="aviso" role="status" hidden>
+  <p class="oculto" id="anuncio" role="status"></p>
+  <div class="aviso" id="aviso" hidden>
     <span id="avisoTexto"></span>
     <button type="button" id="deshacer" hidden>Deshacer</button>
   </div>

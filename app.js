@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { $, el, estado, vistas, nuevoId, nombreMes, nombreDia, pintar, recargar, aplicar, avisar, fila, barra, formulario } from './ui.js';
+import { $, el, estado, vistas, nuevoId, nombreMes, nombreDia, pintar, recargar, aplicar, avisar, fila, barra, formulario, icono, marcarError } from './ui.js';
 import './deudas.js';
 import './resumen.js';
 import { CLAVE_RESPALDO } from './ajustes.js';
@@ -31,13 +31,14 @@ function pintarMovimientos() {
     titulo: f.nombre,
     pie: f.dia ? `Día ${f.dia}` : 'Sin fecha fija',
     valor: L.formatCOP(f.monto),
+    dibujo: f.categoria,
     alTocar: () => pagarFijo(f),
   })));
 
   // Categorías: con presupuesto, la barra es contra el límite; sin él, contra el total del mes.
   const porCat = new Map(L.porCategoria(propios));
   for (const [c, limite] of Object.entries(datos.presupuestos)) if (limite && !porCat.has(c)) porCat.set(c, 0);
-  $('categorias').hidden = !porCat.size;
+  $('bloqueCategorias').hidden = !porCat.size;
   $('categorias').replaceChildren(...[...porCat].map(([nombre, valor]) => {
     const limite = datos.presupuestos[nombre];
     const como = L.estado(valor, limite);
@@ -46,22 +47,22 @@ function pintarMovimientos() {
       el('b', '', limite ? `${L.formatCOP(valor)} de ${L.formatCOP(limite)}` : L.formatCOP(valor)),
       barra(valor / (limite || suma), como));
     if (como === 'pasado') div.append(el('small', 'alerta pasado', `⚠ Te pasaste ${L.formatCOP(valor - limite)}`));
-    if (como === 'cerca') div.append(el('small', 'alerta', `Te quedan ${L.formatCOP(limite - valor)}`));
+    if (como === 'cerca') div.append(el('small', 'alerta', valor === limite ? 'Llegaste al límite' : `Te quedan ${L.formatCOP(limite - valor)}`));
     return div;
   }));
 
   const todos = [...gastos, ...ingresos.map(i => ({ ...i, esIngreso: true }))]
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado);
-  $('lista').replaceChildren(...[...new Set(todos.map(m => m.fecha))].map(fecha => {
+  $('lista').replaceChildren(...(todos.length ? [el('h2', 'seccion', 'Movimientos')] : []), ...[...new Set(todos.map(m => m.fecha))].map(fecha => {
     const grupo = el('div', 'dia');
     const filas = el('ul', 'tarjeta');
     filas.append(...todos.filter(m => m.fecha === fecha).map(m => m.esIngreso
       ? fila({ titulo: m.nota || m.fuente, pie: m.nota ? m.fuente : 'Ingreso', valor: `+${L.formatCOP(m.monto)}`,
-          clase: 'entra', alTocar: () => abrirIngreso(m) })
+          clase: 'entra', dibujo: 'Ingreso', alTocar: () => abrirIngreso(m) })
       : fila({ titulo: m.nota || m.categoria,
           pie: [m.nota ? m.categoria : '',
             m.compartido ? `tu parte de ${L.formatCOP(m.monto)}${m.pagadoPor === 'pareja' ? ', pagó tu pareja' : ''}` : ''].filter(Boolean).join(', '),
-          valor: L.formatCOP(L.miParte(m)), alTocar: () => abrirGasto(m) })));
+          valor: L.formatCOP(L.miParte(m)), dibujo: m.categoria, alTocar: () => abrirGasto(m) })));
     grupo.append(el('h3', '', nombreDia(fecha)), filas);
     return grupo;
   }));
@@ -99,7 +100,8 @@ function pagarFijo(f) {
         aplicar({ fijos: estado.datos.fijos.map(x => x.id === f.id ? { ...x, omitidos: [...(x.omitidos || []), mes] } : x) });
         return;
       }
-      if (!v.monto || !v.fecha) return 'Escribe el valor y la fecha.';
+      if (!v.monto) return ['monto', 'Escribe el valor.'];
+      if (!v.fecha) return ['fecha', 'Elige la fecha.'];
       guardarGasto({ id: nuevoId(), creado: Date.now(), monto: v.monto, categoria: f.categoria, nota: f.nombre,
         fecha: v.fecha, fijoId: f.id, mesFijo: mes,
         compartido: !!f.compartido, parte: estado.datos.pareja.parte, pagadoPor: 'yo' });
@@ -117,7 +119,8 @@ function abrirIngreso(i) {
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', valor: i?.fecha || L.fechaLocal() },
     ],
     guardar: v => {
-      if (!v.monto || !v.fecha) return 'Escribe el monto y la fecha.';
+      if (!v.monto) return ['monto', 'Escribe el monto.'];
+      if (!v.fecha) return ['fecha', 'Elige la fecha.'];
       const ingreso = { id: i?.id || nuevoId(), creado: i?.creado || Date.now(), ...v };
       estado.mes = v.fecha.slice(0, 7);
       aplicar({ ingresos: [...estado.datos.ingresos.filter(x => x.id !== ingreso.id), ingreso] });
@@ -138,7 +141,7 @@ function abrirSaldo() {
       : `Según tus anotaciones deberías tener ${L.formatCOP(esperado)}. Cuenta banco, Nequi y efectivo y escribe lo que hay de verdad.`,
     campos: [{ id: 'monto', etiqueta: 'Tengo en total', tipo: 'monto' }],
     guardar: v => {
-      if (!v.monto) return 'Escribe cuánto tienes.';
+      if (!v.monto) return ['monto', 'Escribe cuánto tienes.'];
       const saldo = { monto: v.monto, fecha: L.fechaLocal(), creado: Date.now() };
       const cuadres = esperado === null ? estado.datos.cuadres
         : [...estado.datos.cuadres, { fecha: saldo.fecha, contado: v.monto, esperado }];
@@ -171,7 +174,9 @@ $('chips').append(...L.CATEGORIAS.map(c => {
   const label = el('label');
   const radio = el('input');
   Object.assign(radio, { type: 'radio', name: 'categoria', value: c });
-  label.append(radio, el('span', '', c));
+  const chip = el('span');
+  chip.append(icono(c), c);
+  label.append(radio, chip);
   return label;
 }));
 
@@ -184,8 +189,9 @@ $('formGasto').addEventListener('submit', e => {
   e.preventDefault();
   const monto = L.parseMonto($('monto').value);
   const categoria = document.querySelector('input[name=categoria]:checked')?.value;
-  if (!monto) return void ($('errorGasto').textContent = 'Escribe el monto.');
-  if (!categoria) return void ($('errorGasto').textContent = 'Elige una categoría.');
+  if (!monto) return marcarError($('monto'), $('errorGasto'), 'Escribe el monto.');
+  if (!categoria) return marcarError(document.querySelector('input[name=categoria]'), $('errorGasto'), 'Elige una categoría.');
+  if (!$('fecha').value) return marcarError($('fecha'), $('errorGasto'), 'Elige la fecha.');
   const compartido = $('compartido').checked;
   const gasto = {
     ...editando,
@@ -215,6 +221,7 @@ document.querySelectorAll('[data-cerrar]').forEach(b => { b.onclick = () => b.cl
 
 $('nuevo').onclick = () => abrirGasto();
 $('nuevoIngreso').onclick = () => abrirIngreso();
+$('cargar').onclick = () => $('importar').click();
 for (const pestana of document.querySelectorAll('nav button')) {
   pestana.onclick = () => {
     const vista = pestana.dataset.vista;
