@@ -2,8 +2,8 @@ name: Recordatorios
 
 on:
   schedule:
-    - cron: "7 13 * * *"  # 8:07 a. m. en Colombia: pagos
-    - cron: "7 1 * * *"   # 8:07 p. m. en Colombia: anotar gastos
+    - cron: "37 6 * * *"  # pagos: se dispara 1:37 a. m. Colombia, sale entre 7 a. m. y 12 m.
+    - cron: "7 19 * * *"  # anotar gastos: se dispara 2:07 p. m., sale entre 7 y 10 p. m.
   workflow_dispatch:       # botón "Run workflow" para probar
 
 permissions:
@@ -17,6 +17,6 @@ jobs:
       - run: pip install pywebpush==2.0.3
       - run: python recordar.py "$TIPO"
         env:
-          TIPO: ${{ github.event_name == 'workflow_dispatch' && 'prueba' || (github.event.schedule == '7 13 * * *' && 'pagos' || 'diario') }}
+          TIPO: ${{ github.event_name == 'workflow_dispatch' && 'prueba' || (github.event.schedule == '37 6 * * *' && 'pagos' || 'diario') }}
           SUSCRIPCION: ${{ secrets.SUSCRIPCION }}
           VAPID_PRIVADA: ${{ secrets.VAPID_PRIVADA }}
