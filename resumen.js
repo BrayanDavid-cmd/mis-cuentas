@@ -43,6 +43,30 @@ function pintarResumen() {
   $('tabla').replaceChildren(renglon('th', ['Mes', 'Entró', 'Gastaste']),
     ...meses.map(m => renglon('td', [nombreMes(m.mes, true), L.formatCOP(m.ingresos), L.formatCOP(m.gastos)])));
 
+  const ano = hoy.slice(0, 4);
+  const esteMes = L.porFuente(datos.ingresos, hoy);
+  const esteAno = L.porFuente(datos.ingresos, ano);
+  const celda = (tag, texto, alcance) => {
+    const c = el(tag, '', texto);
+    if (alcance) c.scope = alcance;
+    return c;
+  };
+  const filaFuente = (nombre, pie, mes, anual) => {
+    const tr = el('tr');
+    const th = celda('th', nombre, 'row');
+    if (pie) th.append(el('small', '', pie));
+    tr.append(th, celda('td', L.formatCOP(mes)), celda('td', L.formatCOP(anual)));
+    return tr;
+  };
+  const cabecera = el('tr');
+  cabecera.append(...['Fuente', 'Este mes', `En ${ano}`].map(x => celda('th', x, 'col')));
+  const suma = grupo => Object.values(grupo).reduce((s, f) => s + f.total, 0);
+  $('tablaFuentes').replaceChildren(cabecera,
+    ...L.FUENTES.map(f => filaFuente(f,
+      esteAno[f].veces ? `${esteAno[f].veces} ${esteAno[f].veces === 1 ? 'ingreso' : 'ingresos'}` : '',
+      esteMes[f].total, esteAno[f].total)),
+    filaFuente('Total', '', suma(esteMes), suma(esteAno)));
+
   const delMes = m => new Map(L.porCategoria(L.mios(L.delMes(datos.gastos, m))));
   const ahora = delMes(hoy);
   const antes = delMes(L.moverMes(hoy, -1));

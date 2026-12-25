@@ -178,6 +178,12 @@ table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-
 td, th { text-align: right; padding: 8px 0; border-bottom: 1px solid var(--linea); }
 td:first-child, th:first-child { text-align: left; }
 
+#tablaFuentes { font-size: .95rem; }
+#tablaFuentes th[scope=row] { text-align: left; font-weight: 500; padding: 12px 0; }
+#tablaFuentes th small { display: block; color: var(--suave); font-weight: 400; font-size: .8rem; }
+#tablaFuentes th[scope=col] { color: var(--suave); font-weight: 400; font-size: .85rem; }
+#tablaFuentes tr:last-child > * { color: var(--oro); font-weight: 700; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

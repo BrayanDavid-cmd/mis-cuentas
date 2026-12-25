@@ -90,6 +90,14 @@ export function serie({ gastos, ingresos }, mesFinal, cuantos) {
   });
 }
 
+// Lo que entró por cada fuente en un mes ('2027-01') o en un año ('2027').
+export function porFuente(ingresos, periodo) {
+  return Object.fromEntries(FUENTES.map(fuente => {
+    const lista = ingresos.filter(i => i.fuente === fuente && i.fecha.startsWith(periodo));
+    return [fuente, { total: total(lista), veces: lista.length }];
+  }));
+}
+
 export function extrasYSueldo(ingresos, mes) {
   const lista = ingresos.filter(i => i.fecha.startsWith(mes));
   const sueldo = total(lista.filter(i => i.fuente === 'Sueldo'));
